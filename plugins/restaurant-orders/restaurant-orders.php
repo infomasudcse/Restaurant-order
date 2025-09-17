@@ -126,7 +126,7 @@ if(!class_exists('TCA_Restaurant_Orders')) {
 					$success = true;
 					break;
 				case 'change_reservation':
-					$data = self::change_reservation($_GET['start'], $_GET['end']);
+					$data = self::change_reservation($_POST['data'], $_POST['filters']);
 					$success = true;
 					break;
 
@@ -140,7 +140,17 @@ if(!class_exists('TCA_Restaurant_Orders')) {
 			wp_die();
 		}
 
+		public static function change_reservation($data, $filters)
+		{
+			global $wpdb;
+			$reservation_id = $data['id'];
+			$status = $data['status'];
+			$where = ['reservation_id' => $reservation_id ];
+			$data = ['status'=>  $status ];
+			$update = $wpdb->update('wp_reservation', $data, $where);
 
+			return $update;
+		}
 
 		public static function get_reservations($start='', $end=''){
 			global $wpdb;
@@ -150,7 +160,7 @@ if(!class_exists('TCA_Restaurant_Orders')) {
 			}
 			$data = [];
 			$sql = 'SELECT * FROM '.$wpdb->prefix.'reservation
-					WHERE created_at > %s AND date(created_at) <= %s';
+					WHERE date(reservation_date) >= %s AND date(reservation_date) < %s';
 
 			$data_object = $wpdb->get_results( $wpdb->prepare($sql, $vars) );
 
@@ -159,7 +169,7 @@ if(!class_exists('TCA_Restaurant_Orders')) {
 				$status_html = '';
 				foreach($status as $key=>$val){
 					if($reservation->status == $key){
-						$status_html .= '<option value="'.$key.'" checked>'.$val.'</option>';
+						$status_html .= '<option value="'.$key.'" selected>'.$val.'</option>';
 					}else{
 						$status_html .= '<option value="'.$key.'">'.$val.'</option>';
 					}
@@ -171,7 +181,7 @@ if(!class_exists('TCA_Restaurant_Orders')) {
 					$reservation->person,
 					'<p>'.$reservation->name.'<br>'.$reservation->email.'<br>'.$reservation->phone.'</p>',
 					$reservation->message,
-					'<select class="form-control change-reservation-status" data-id="'.$reservation->reservation_id.'">'.$status_html.'</select>'
+					'<select id="" class="form-control change-reservation-status status'.$reservation->status.'" data-id="'.$reservation->reservation_id.'">'.$status_html.'</select>'
 
 				];
 			}
