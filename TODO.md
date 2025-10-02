@@ -1,6 +1,6 @@
 # TODO
 
-- add custom fields, and save form, and Show reservation in admin area
+
 - Show food on take order page
 - save order
 - show in admin area
