@@ -19,11 +19,5 @@ themes/restaurant/sourcemaps/
 plugins/*
 !plugins/restaurant-access-control/
 !plugins/restaurant-access-control/**
-!plugins/restaurant-orders/
-!plugins/restaurant-orders/**
-!plugins/tca-restaurant-menu/
-!plugins/tca-restaurant-menu/**
-!plugins/tca-restaurant-order-type/
-!plugins/tca-restaurant-order-type/**
-!plugins/tca-restaurant-table/
-!plugins/tca-restaurant-table/**
+!plugins/restaurant/
+!plugins/restaurant/**

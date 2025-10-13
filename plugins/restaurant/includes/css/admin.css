@@ -1,0 +1,11 @@
+ .wp-list-table a.confirmed {
+	color: green; text-transform: uppercase;
+ }
+
+  .wp-list-table a.cancelled {
+	color: red; text-transform: uppercase;
+ }
+
+  .wp-list-table a.requested {
+	color: purple; text-transform: uppercase;
+ }

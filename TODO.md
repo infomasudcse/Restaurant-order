@@ -1,7 +1,7 @@
 # TODO
 
 
-- Show food on take order page
+- Select -order type - table-select - start order.
 - save order
 - show in admin area
 - order log.
@@ -17,8 +17,3 @@
 
  - add btn to mark an item complete on kitchen screen
  - add date fllter on report, more insights.
-
-
-Improvements
-
-- move order type and table type as taxo.
