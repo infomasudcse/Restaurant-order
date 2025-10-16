@@ -1,14 +1,14 @@
 # TODO
 
-- Hybrid model.
-use custome order table. order-type table. and a order-cpt. in order cpt you update meta data order type, table. order-ID. Custom Table has order post_id.
-
-
-- Customer is a custome table old. transform hybrid.
-- Select -order type - table-select - start order.
-- save order
+- cancel entire sit in order after half order. add a status '10' -> cancelled in half.;
+- save edited order.
+- kitcken screen
 - show in admin area
 - order log.
+- report : cancelled order.
+- today
+-last month
+- Year
 
 
 

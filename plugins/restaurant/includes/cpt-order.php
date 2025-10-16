@@ -6,6 +6,7 @@ if(!class_exists('TCA_Restaurant_Orders')) {
 	class TCA_Restaurant_Orders
 	{
 		const POST_TYPE = 'restaurant_order';
+		const SITINORDERTYPEID = '36';
 
 		public static function init()
 		{
@@ -217,9 +218,10 @@ if(!class_exists('TCA_Restaurant_Orders')) {
 			return $orders;
 		}
 
-		public static function get_table(){
+		public static function get_table()
+		{
 			$tables = get_terms(['taxonomy'=> 'order_table', 'hide_empty' => false, 'order'=> 'DESC']);
-			$order_table = []; //self::get_tables_order();
+			$order_table = self::get_tables_order();
 			$html = '';
 			if($tables){
 				foreach($tables as $table){
@@ -243,8 +245,9 @@ if(!class_exists('TCA_Restaurant_Orders')) {
 			$return = false;
 			global $wpdb;
 			$vars = self::get_vars();
+			$vars[] = self::SITINORDERTYPEID;
 			$sql = "SELECT wpo.table_id FROM `wp_orders` as wpo
-			WHERE wpo.created_at > %s AND wpo.created_at < %s AND wpo.table_id > 0 AND wpo.payment_method = 0 AND wpo.payment_status = 0 ORDER BY wpo.created_at";
+			WHERE wpo.created_at > %s AND wpo.created_at < %s AND wpo.table_id > 0 AND wpo.payment_method = 0 AND wpo.payment_status = 0 AND wpo.type = %d ORDER BY wpo.created_at";
 			$data_result = $wpdb->get_results( $wpdb->prepare($sql, $vars) );
 			$tables = [];
 			if($data_result){
@@ -395,6 +398,9 @@ if(!class_exists('TCA_Restaurant_Orders')) {
 				$wpdb->delete($wpdb->prefix.'order_items', ['order_id' => $order_id]);
 
 			}else{
+					$table_id = $data['table']?:'0';
+					$order_type = $data['type']?:'0';
+
 					//insert
 					$post_id = wp_insert_post([
 						'post_type'   => self::POST_TYPE,
@@ -405,6 +411,7 @@ if(!class_exists('TCA_Restaurant_Orders')) {
 					$order = [
 						'order_post_id'=> $post_id,
 						'customer_id'=> $customer_id,
+						'table_id' => $table_id,
 						'discount'=> $discunt,
 						'subtotal'=> $subtotal,
 						'total'=> $total,
@@ -414,17 +421,12 @@ if(!class_exists('TCA_Restaurant_Orders')) {
 						'sold_by'=> $logged_user->ID,
 						'payment_status'=> $payment_status,
 						'instruction'=>$data['instruction']?trim($data['instruction']):'',
+						'type' => $order_type
 					];
 
-					$wpdb->insert( $wpdb->prefix.'orders', $order, ['%d', '%d', '%d','%f', '%f', '%f', '%d','%d','%s','%d','%s'] );
+					$wpdb->insert( $wpdb->prefix.'orders', $order, ['%d', '%d', '%d','%f', '%f', '%f', '%d','%d','%s','%d','%s', '%d'] );
 					$order_id = $wpdb->insert_id;
-
-
-					$order_type = $data['type']?:'1';
-					$table_id = $data['table']?:'0';
-
 					wp_update_post(['ID' => $post_id, 'post_title' => 'Order #'.$order_id]);
-
 					update_post_meta( $post_id, '_rst_order_id', $order_id );
 					update_post_meta( $post_id, '_rst_customer_id', $customer_id );
 					update_post_meta( $post_id, '_rst_table_id', $table_id );
