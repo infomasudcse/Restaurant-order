@@ -10,7 +10,13 @@ if(!class_exists('TCA_Restaurant_Orders')) {
 		public static function init()
 		{
 			//add_action('admin_menu', [ static::class, 'register_order_menu' ], 9);
+			add_action('admin_menu', [static::class, 'remove_default_taxonomy_metaboxes']);
 			self::register();
+		}
+
+		public static function remove_default_taxonomy_metaboxes() {
+			remove_meta_box('tagsdiv-order_type', 'restaurant_order', 'side');
+			remove_meta_box('tagsdiv-order_table', 'restaurant_order', 'side');
 		}
 
 		public static function register_order_menu()
@@ -67,6 +73,14 @@ if(!class_exists('TCA_Restaurant_Orders')) {
 
 			register_post_type(self::POST_TYPE, $args);
 
+		}
+
+		public static function public_ajax_entry()
+		{
+			$success = false;
+			$data = [];
+			echo json_encode(['success' => $success, 'data' => $data]);
+			wp_die();
 		}
 
 
@@ -342,28 +356,13 @@ if(!class_exists('TCA_Restaurant_Orders')) {
 			return [$today_start_date, $date_to];
 		}
 
-		public static function save_customer($info)
-		{
-			global $wpdb;
-			$customer = [
-				'name'=> $info['name']?:'',
-				'phone'=> $info['phone']?:'',
-				'email'=> $info['email']?:'',
-				'postcode'=> $info['postcode']?:'',
-				'address' => $info['address']?:'',
-			];
-
-			$wpdb->insert( $wpdb->prefix.'customers', $customer, ['%s', '%s', '%s', '%s', '%s'] );
-			return $wpdb->insert_id;
-		}
-
 		public static function save_order($data, $filter){
 
 			global $wpdb;
 			$return = false;
 			$staus = 1; //unfinished order update to 2 when nothing to cook
 			$logged_user =  wp_get_current_user();
-			$customer_id = self::save_customer($data['customer']);
+			$customer_id = Customer_CPT::save_customer($data['customer']);
 			$order_id = $data['order-id'];
 			$discunt = 0;
 			$subtotal = 0;
@@ -380,7 +379,8 @@ if(!class_exists('TCA_Restaurant_Orders')) {
 			if($order_id){
 				//update
 				$order = [
-					'customer_id'=> $customer_id??'0',
+
+					'customer_id'=> $customer_id,
 					'discount'=> $discunt,
 					'subtotal'=> $subtotal,
 					'total'=> $total,
@@ -396,10 +396,15 @@ if(!class_exists('TCA_Restaurant_Orders')) {
 
 			}else{
 					//insert
+					$post_id = wp_insert_post([
+						'post_type'   => self::POST_TYPE,
+						'post_status' => 'publish',
+						'post_title'  => 'Order #' . date('dmy-hi'),
+					]);
+
 					$order = [
-						'customer_id'=> $customer_id??'0',
-						'table_id'=> $data['table']?:'0',
-						'type' => $data['type']?:'1',
+						'order_post_id'=> $post_id,
+						'customer_id'=> $customer_id,
 						'discount'=> $discunt,
 						'subtotal'=> $subtotal,
 						'total'=> $total,
@@ -411,8 +416,20 @@ if(!class_exists('TCA_Restaurant_Orders')) {
 						'instruction'=>$data['instruction']?trim($data['instruction']):'',
 					];
 
-					$wpdb->insert( $wpdb->prefix.'orders', $order, ['%d', '%d', '%d','%f', '%f', '%f', '%d','%d','%s','%d','%d','%s'] );
+					$wpdb->insert( $wpdb->prefix.'orders', $order, ['%d', '%d', '%d','%f', '%f', '%f', '%d','%d','%s','%d','%s'] );
 					$order_id = $wpdb->insert_id;
+
+
+					$order_type = $data['type']?:'1';
+					$table_id = $data['table']?:'0';
+
+					wp_update_post(['ID' => $post_id, 'post_title' => 'Order #'.$order_id]);
+
+					update_post_meta( $post_id, '_rst_order_id', $order_id );
+					update_post_meta( $post_id, '_rst_customer_id', $customer_id );
+					update_post_meta( $post_id, '_rst_table_id', $table_id );
+					update_post_meta( $post_id, '_rst_order_type_id', $order_type );
+
 			}
 
 			if($order_id){
@@ -464,8 +481,7 @@ if(!class_exists('TCA_Restaurant_Orders')) {
 
 			$sql = 'CREATE TABLE `' . $wpdb->prefix . 'orders` (
 					`order_id` bigint(20) unsigned auto_increment not null,
-					`customer_id` bigint(20) unsigned not null,
-					`table_id` bigint(20) unsigned not null,
+					`order_post_id` bigint(20) unsigned not null,
 					`discount` decimal(10,2) not null default 0,
 					`subtotal` decimal(10,2) not null default 0,
 					`total` decimal(10,2) not null default 0,
@@ -475,7 +491,6 @@ if(!class_exists('TCA_Restaurant_Orders')) {
 					`sold_by` bigint(20) unsigned not null,
 					`payment_status` tinyint(1) not null COMMENT "0=unpaid,1=paid",
 					`instruction` varchar(100) not null,
-					`type` tinyint(1) unsigned not null,
 					`created_at` timestamp not null default CURRENT_TIMESTAMP,
 					PRIMARY KEY (`order_id`, `customer_id`, `sold_by`, `table_id`)
 				) ' . $charset_collate . ';
@@ -487,4 +502,4 @@ if(!class_exists('TCA_Restaurant_Orders')) {
 
 add_action('init', 'TCA_Restaurant_Orders::init');
 add_action('wp_ajax_restaurant_order', 'TCA_Restaurant_Orders::admin_ajax_entry');
-add_action('wp_ajax_nopriv_restaurant_order', 'TCA_Restaurant_Orders::admin_ajax_entry');
+add_action('wp_ajax_nopriv_restaurant_order', 'TCA_Restaurant_Orders::public_ajax_entry');

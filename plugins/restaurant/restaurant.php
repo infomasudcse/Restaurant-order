@@ -191,6 +191,7 @@ if ( ! class_exists('Restaurant_Plugin') ) {
             require_once __DIR__ . '/includes/tax-order-table.php';
 
 		    TCA_Restaurant_Orders::update_database();
+            Customer_CPT::update_database();
 
             flush_rewrite_rules();
         }
