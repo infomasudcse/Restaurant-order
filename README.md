@@ -1,8 +1,19 @@
-# Restaurant Website and In-store Order Manager
+# # Restaurant Website and In-store Order Manager
+
+# Tech Stack
+
+- Wordpress
+- Custome Plugin
+- ACF
+- Custome Theme
 
 # Website Features
 
  - Table reservation.
+
+ - Menu
+
+ - Different Section
 
 # Order System
 
